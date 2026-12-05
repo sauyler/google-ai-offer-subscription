@@ -111,6 +111,8 @@ python scripts/plan_a_upgrade.py --stage strip-base  --serial <设备>   # 第3�
 价格与日期只作示例，**以收银台/订阅页实际为准**。
 
 ## 已知坑（都已修正，别退回去）
+- **第二步收银台弹「我们无法更改您的订阅方案」，但 `launchBillingFlow` 返回 code=0** → 这是 **Play 服务端拦截**，不是参数错误（社区 2026-12-04 起普遍反馈「$2.89 Ultra 替换 SKU 被拉闸」）。**别重试、别改参数**，先去 Play 订阅页关掉「30GB+Gmail」基础订阅的自动续订（免得下期白扣 $2.89），再判断是否等 Google 松动。
+- **基础订阅 `autoRenewing: false`（已取消续订）** → 第二步替换会被拒。先在 Play 恢复自动续订、确认 `library.db` 里变回 true，再拉第二步。（恢复后该订阅会照常扣费，Ultra 到手后再按需取消。）
 - **第 3 步不能「只下 Ultra + keep:False」** → 撞 `ITEM_ALREADY_OWNED`，收银台报「你已拥有此内容」，30GB 移不掉。正确：只提交 Ultra 且设 **KEEP_EXISTING**，30GB 不提交；外层只带 oldToken、不设 replacementMode。
 - **第 2 步不要在 SubscriptionUpdateParams 上设 replacementMode** → 与 item 级替换冲突，报 code 5。只保留 item 级 `replaceFrom + WITHOUT_PRORATION`。
 - **`ITEM_ALREADY_OWNED`（code 7）**：把已在订阅里的商品再「当新商品买」就会触发；凡是「保留已在订阅里的项」都要用 KEEP_EXISTING，而不是重复下单。

@@ -28,6 +28,15 @@
 | 卡上出现 $1 扣款 | Play 的预授权验证 | 数日内自动退回，无需处理 |
 | Gemini 高级模型仍带锁 | 订阅权益同步延迟 | 最长 24 小时，不是失败 |
 
+### 流程 B（三步升级到 Ultra）专属故障
+
+| 症状 | 原因 | 解决 |
+|---|---|---|
+| 第二步 add-ultra 收银台弹「**我们无法更改您的订阅方案。管理订阅**」，而 `launchBillingFlow` 返回 `code=0`、debugMessage 为空 | **不是参数问题，是 Play 服务端拦截**。`code=0` 只代表收银台被允许拉起，拒绝发生在服务端校验。社区 2026-12-04 起普遍反馈「$2.89 Ultra 替换 SKU 被拉闸」，同日此前可成功 | **别再重试、别改参数、别换付费档**——重试只会反复拉起空收银台。先去 **Play 订阅页把「30GB + Gmail」那笔基础订阅的自动续订关掉**（否则会在下个账期扣 $2.89 却拿不到 Ultra），然后如实记录：① 第一步订阅是否两项都在；② 参数是否符合 Item 级规范；③ `launchBillingFlow` 的 code/debugMessage 原文。等 Google 松动或另找路径 |
+| 第二步被拒，且 `library.db` 里基础订阅 `autoRenewing: false` | 基础订阅的**自动续订已被取消**；Play 通常不允许对「已取消续订」的订阅做 item 级替换/升级 | 先在 Play 订阅页把该订阅的**自动续订恢复**，重新读 `library.db` 确认 `autoRenewing: true` 后再拉第二步收银台。（注意：恢复续订后该订阅会照常扣费，Ultra 到手后再按需取消） |
+| 第二步加完 Ultra 后订阅页仍显示「30GB + Ultra」+「方案变更」 | 第三步移除 30GB 是**到期生效**，当前周期未结束前组合形态会保留 | 属正常过渡；确认「下次付款金额」已按预期变化即可，不必重跑 |
+| 第三步 strip-base 弹「**你已拥有此内容**」 | 原版「只下 Ultra + keep:False」会撞 `ITEM_ALREADY_OWNED`；正确做法是 Ultra 项设 `KEEP_EXISTING`、30GB 不提交 | 用 `plan_a_upgrade.py` 的修正版 strip-base（已封装），不要自己写「只下 Ultra」 |
+
 ## 显示 / Google App 类
 
 | 症状 | 原因 | 解决 |
